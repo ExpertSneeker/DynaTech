@@ -54,6 +54,29 @@ public class GrowthChamberEndMK2 extends AbstractElectricMachine {
         registerRecipe(18, new ItemStack[] {new ItemStack(Material.NETHERRACK)}, new ItemStack[] {new ItemStack(Material.NETHERRACK , 64),new ItemStack(Material.NETHERRACK , 64),new ItemStack(Material.NETHERRACK , 64)});
         registerRecipe(24, new ItemStack[] {new ItemStack(Material.SOUL_SAND)}, new ItemStack[] {new ItemStack(Material.SOUL_SAND , 64),new ItemStack(Material.SOUL_SAND , 64),new ItemStack(Material.SOUL_SAND , 64)});
         registerRecipe(384, new ItemStack[] {new ItemStack(Material.OBSIDIAN)}, new ItemStack[] {new ItemStack(Material.OBSIDIAN , 64),new ItemStack(Material.OBSIDIAN , 64),new ItemStack(Material.OBSIDIAN , 64)});
+
+        // Coreages 2026-11-25：与一代相同的追加方块，MK2 一轮 3 组、用时 3 倍
+        registerBlock(18, "DIRT");
+        registerBlock(18, "MUD");
+        registerBlock(24, "GRASS_BLOCK");
+        registerBlock(24, "PODZOL");
+        registerBlock(24, "END_STONE");
+        registerBlock(36, "REDSTONE_BLOCK");
+        registerBlock(36, "RESIN_BLOCK");
+        for (String color : new String[] {"WHITE", "LIGHT_GRAY", "GRAY", "BLACK", "BROWN", "RED", "ORANGE", "YELLOW",
+                "LIME", "GREEN", "CYAN", "LIGHT_BLUE", "BLUE", "PURPLE", "MAGENTA", "PINK"}) {
+            registerBlock(36, color + "_CONCRETE");
+        }
+    }
+
+    /** 按名称注册“放 1 个出 3 组”的方块配方；新版本才有的方块（如树脂块）运行时查找，找不到就跳过。 */
+    private void registerBlock(int seconds, String name) {
+        Material material = Material.matchMaterial(name);
+        if (material == null || !material.isItem()) {
+            return;
+        }
+        registerRecipe(seconds, new ItemStack[] {new ItemStack(material)},
+                new ItemStack[] {new ItemStack(material, 64), new ItemStack(material, 64), new ItemStack(material, 64)});
     }
 
     @Override

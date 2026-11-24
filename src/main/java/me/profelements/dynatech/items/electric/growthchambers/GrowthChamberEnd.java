@@ -54,7 +54,29 @@ public class GrowthChamberEnd extends AbstractElectricMachine {
         registerRecipe(6, new ItemStack[] {new ItemStack(Material.NETHERRACK)}, new ItemStack[] {new ItemStack(Material.NETHERRACK , 64)});
         registerRecipe(8, new ItemStack[] {new ItemStack(Material.SOUL_SAND)}, new ItemStack[] {new ItemStack(Material.SOUL_SAND , 64)});
         registerRecipe(128, new ItemStack[] {new ItemStack(Material.OBSIDIAN)}, new ItemStack[] {new ItemStack(Material.OBSIDIAN , 64)});
-    } 
+
+        // Coreages 2026-11-25：追加方块（泥土、泥巴 6 秒；草方块、灰化土、末地石 8 秒；红石块、树脂块、混凝土 12 秒）
+        registerBlock(6, "DIRT");
+        registerBlock(6, "MUD");
+        registerBlock(8, "GRASS_BLOCK");
+        registerBlock(8, "PODZOL");
+        registerBlock(8, "END_STONE");
+        registerBlock(12, "REDSTONE_BLOCK");
+        registerBlock(12, "RESIN_BLOCK");
+        for (String color : new String[] {"WHITE", "LIGHT_GRAY", "GRAY", "BLACK", "BROWN", "RED", "ORANGE", "YELLOW",
+                "LIME", "GREEN", "CYAN", "LIGHT_BLUE", "BLUE", "PURPLE", "MAGENTA", "PINK"}) {
+            registerBlock(12, color + "_CONCRETE");
+        }
+    }
+
+    /** 按名称注册“放 1 个出 64 个”的方块配方；编译所用 API 较旧，新版本才有的方块（如树脂块）运行时查找，找不到就跳过。 */
+    private void registerBlock(int seconds, String name) {
+        Material material = Material.matchMaterial(name);
+        if (material == null || !material.isItem()) {
+            return;
+        }
+        registerRecipe(seconds, new ItemStack[] {new ItemStack(material)}, new ItemStack[] {new ItemStack(material, 64)});
+    }
     
     @Override
 	public List<ItemStack> getDisplayRecipes() {
