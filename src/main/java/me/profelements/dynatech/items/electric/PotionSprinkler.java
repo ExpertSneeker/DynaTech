@@ -39,8 +39,10 @@ public class PotionSprinkler extends AbstractElectricTicker {
 
     //TODO: Refactor this based arouhnd the same Ideas as AntigravityBubble
 
+    // Coreages: both maps are per block. The old single counter was shared by every sprinkler and
+    // also counted mobs, so a sprinkler could use up its potion without giving anyone an effect.
     private final Map<Location, Set<UUID>> enabledEntities = new HashMap<>();
-    private int plyrsApplied = 0;
+    private final Map<Location, Integer> appliedCounts = new HashMap<>();
 
     private static final int[] BACKGROUND_SLOTS = new int[] { 1, 2, 6, 7, 9, 10, 11, 15, 16, 17, 19, 20, 24, 25 };
     private static final int[] INPUT_BORDER_SLOTS = new int[] { 3, 4, 5, 12, 14, 21, 22, 23 };
@@ -82,6 +84,7 @@ public class PotionSprinkler extends AbstractElectricTicker {
     @Override
     protected void onBreak(BlockBreakEvent e, Location l) {
         enabledEntities.remove(l);
+        appliedCounts.remove(l);
         
     }
 
@@ -107,40 +110,47 @@ public class PotionSprinkler extends AbstractElectricTicker {
             return;
         }
 
-        BlockMenu menu = StorageCacheUtils.getMenu(b.getLocation());
+        Location l = b.getLocation();
+        BlockMenu menu = StorageCacheUtils.getMenu(l);
+        if (menu == null) {
+            return;
+        }
+        // Sprinklers placed before a restart were never put in the map (onPlace only), which made
+        // every tick throw a NullPointerException.
+        Set<UUID> enabled = enabledEntities.computeIfAbsent(l, k -> new HashSet<>());
         ItemStack item = menu.getItemInSlot(13);
+        PotionEffectType current = null;
 
         if (item != null && item.getType() == Material.POTION && item.hasItemMeta() && item.getItemMeta() instanceof PotionMeta potionMeta) {
             PotionType pt = potionMeta.getBasePotionType();
-            for (Entity ent : b.getWorld().getNearbyEntities(b.getLocation(), 10, 10, 10, LivingEntity.class::isInstance)) {
-                LivingEntity p = (LivingEntity) ent;
-                if (!enabledEntities.get(b.getLocation()).contains(p.getUniqueId())) {
-                    int amplifier = (!pt.isUpgradeable()) ? 1 : 0;
-                    int duration = (!pt.isExtendable()) ? 9600 : 3600;
-                    PotionEffectType pet = pt.getPotionEffects().get(0).getType();
-
-                    if (pet != null) {
-                        PotionEffect pe = new PotionEffect(pet, duration, amplifier);
-                        applyPotionEffect(pe, p);
-                        enabledEntities.get(b.getLocation()).add(p.getUniqueId());
+            // Water, awkward, mundane and thick potions have no effect at all.
+            if (pt != null && !pt.getPotionEffects().isEmpty()) {
+                current = pt.getPotionEffects().get(0).getType();
+                int amplifier = (!pt.isUpgradeable()) ? 1 : 0;
+                int duration = (!pt.isExtendable()) ? 9600 : 3600;
+                int applied = 0;
+                // The item says "all players in range": mobs are no longer buffed or counted.
+                for (Entity ent : b.getWorld().getNearbyEntities(l, 10, 10, 10, Player.class::isInstance)) {
+                    Player p = (Player) ent;
+                    if (!enabled.contains(p.getUniqueId())) {
+                        new PotionEffect(current, duration, amplifier).apply(p);
+                        enabled.add(p.getUniqueId());
+                        applied++;
                     }
-                    
                 }
-            }
-            if (plyrsApplied > 8) {
-                menu.consumeItem(13);
-                plyrsApplied = 0;
+                if (applied > 0 && appliedCounts.merge(l, applied, Integer::sum) > 8) {
+                    menu.consumeItem(13);
+                    appliedCounts.put(l, 0);
+                }
             }
         }
 
-        enabledEntities.getOrDefault(b.getLocation(), new HashSet<>()).removeIf(uuid -> (Bukkit.getEntity(uuid) != null 
-                    && Bukkit.getEntity(uuid) instanceof LivingEntity livingEntity
-                    && livingEntity.getActivePotionEffects().isEmpty()));
-    }
-
-    private void applyPotionEffect(PotionEffect pe, LivingEntity livingEntity) {
-        pe.apply(livingEntity);
-        plyrsApplied++;
+        // Forget players who left or whose effect from this sprinkler ran out, so they get it again.
+        // (The old check waited until the player had no potion effect of any kind.)
+        PotionEffectType type = current;
+        enabled.removeIf(uuid -> !(Bukkit.getEntity(uuid) instanceof LivingEntity livingEntity)
+                || !livingEntity.isValid()
+                || (type != null && !livingEntity.hasPotionEffect(type)));
     }
 
     @Override

@@ -86,13 +86,20 @@ public class BarbedWire extends AbstractElectricTicker {
     protected void tick(Block block, SlimefunItem item) {
         int entityDetectionRange = entityDetectRange.getValue();
         List<EntityType> entityTypeWhitelist = getEntityWhitelist();
-        Location loc = block.getLocation();
-    
-        for (Entity e : block.getWorld().getNearbyEntities(loc, entityDetectionRange, entityDetectionRange, entityDetectionRange)) {
+        // Coreages: push monsters AWAY from the block centre (entity - machine). The old code used
+        // machine - entity, which pulled them in, and Location.subtract() also mutated the shared
+        // block location, so every entity after the first got a garbage direction.
+        Location center = block.getLocation().add(0.5, 0.5, 0.5);
+        Vector centerVector = center.toVector();
+
+        for (Entity e : block.getWorld().getNearbyEntities(center, entityDetectionRange, entityDetectionRange, entityDetectionRange)) {
             if (entityTypeWhitelist.contains(e.getType())) {
 
-                /// Find the Direction Vector. normailze it. multiply by the push force. apply it to the entity.
-                Vector launchDirection = loc.subtract(e.getLocation()).toVector().normalize().multiply(entityPushForce.getValue());
+                Vector away = e.getLocation().toVector().subtract(centerVector);
+                if (away.lengthSquared() < 1.0E-6) {
+                    away = new Vector(0, 1, 0);
+                }
+                Vector launchDirection = away.normalize().multiply(entityPushForce.getValue());
 
                 /// If any of the components are not finite just set it to zero.
                 if (NumberConversions.isFinite(launchDirection.getX()) && NumberConversions.isFinite(launchDirection.getY())
@@ -102,7 +109,7 @@ public class BarbedWire extends AbstractElectricTicker {
                     e.setVelocity(new Vector(0, 0, 0));
                 }
             }
-        } 
+        }
     }
 
     @Override
