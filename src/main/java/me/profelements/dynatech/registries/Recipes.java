@@ -82,7 +82,7 @@ public class Recipes {
             .setInput(new ItemStack[] { STICK, OAK_LOG, STICK, OAK_LOG, REDSTONE_BLOCK, OAK_LOG, STICK, OAK_LOG,
                     STICK })
             .setOutput(Items.WOOD_MACHINE_CORE.stack())
-            .register();
+            .registerAsItemRecipe();
 
     // Stone Machine Core
     public static final Recipe STONE_MACHINE_CORE = Recipe.init()

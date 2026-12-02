@@ -98,8 +98,17 @@ public class Recipe {
     public Recipe register() {
         Recipe res = this.build();
         res.getRecipeType().register(res.getInput(), res.getOutput()[0]);
-        Registries.RECIPES.register(TypedKey.create(res.getKey()), res);
-        return res;
+        return recordInAddonRegistry(res);
+    }
+
+    /** SlimefunItem.load() registers the primary recipe with its machine. */
+    public Recipe registerAsItemRecipe() {
+        return recordInAddonRegistry(build());
+    }
+
+    private static Recipe recordInAddonRegistry(Recipe recipe) {
+        Registries.RECIPES.register(TypedKey.create(recipe.getKey()), recipe);
+        return recipe;
     }
 
 }
